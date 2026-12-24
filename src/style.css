@@ -1,0 +1,429 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Fullscreen transparent spectacle canvas (100% click-through) */
+canvas.ogb-stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  background: transparent;
+}
+
+/* Pooled native animated GIF/WebP physics sprite layer (100% click-through) */
+.ogb-gif-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ogb-gif-sprite {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  object-fit: contain;
+  border-radius: 14px;
+  border: 3.5px solid #fffdf7;
+  box-shadow:
+    0 0 0 2.5px #120d1f,
+    0 10px 24px rgba(5, 8, 20, 0.62);
+  will-change: transform, opacity;
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+/* Corner UI root (entire area click-through except the floating pill/dock) */
+.ogb-ui-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 18px;
+  gap: 8px;
+  --ogb-accent: linear-gradient(120deg, #ff3b7f 0%, #ff9e2c 45%, #ffe14d 78%, #38e8ff 100%);
+}
+
+/* Brief Panic Shield status toast */
+.ogb-toast {
+  pointer-events: none;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(14, 18, 34, 0.92);
+  border: 1.5px solid rgba(56, 232, 255, 0.55);
+  color: #edf2ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 24px rgba(4, 6, 16, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.ogb-toast.ogb-toast-muted {
+  border-color: rgba(255, 72, 108, 0.85);
+  color: #ffd6de;
+  background: rgba(34, 14, 24, 0.94);
+}
+
+.ogb-toast[hidden] {
+  display: none;
+}
+
+/* Shell container */
+.ogb-shell {
+  pointer-events: auto;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Compact Auto-Hiding Corner Pill */
+.ogb-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px 0 10px;
+  border-radius: 999px;
+  background: rgba(15, 19, 36, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: #f4f6ff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  overflow: hidden;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 8px 22px rgba(4, 6, 16, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease;
+}
+
+.ogb-pill::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--ogb-accent);
+}
+
+.ogb-pill:hover,
+.ogb-pill.mw-hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(20, 26, 48, 0.92);
+}
+
+.ogb-pill[hidden] {
+  display: none;
+}
+
+.ogb-shell.ogb-muted .ogb-pill {
+  background: rgba(42, 15, 26, 0.9);
+  border-color: rgba(255, 78, 112, 0.72);
+  color: #ffcbd6;
+}
+
+.ogb-pill-ico {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  color: #ffe14d;
+}
+
+.ogb-shell.ogb-muted .ogb-pill-ico {
+  color: #ff577b;
+}
+
+.ogb-pill-ico svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ogb-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3df5a4;
+  box-shadow: 0 0 8px #3df5a4;
+}
+
+.ogb-pill-dot[hidden] {
+  display: none;
+}
+
+/* Expanded Floating Glassmorphic Reaction Bar */
+.ogb-bar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: rgba(14, 18, 34, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  box-shadow:
+    0 14px 36px rgba(4, 6, 16, 0.64),
+    0 2px 0 rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  animation: ogb-bar-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ogb-bar::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: -1px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--ogb-accent);
+  opacity: 0.95;
+}
+
+.ogb-bar[hidden] {
+  display: none;
+}
+
+@keyframes ogb-bar-in {
+  from {
+    opacity: 0.55;
+    transform: translateY(5px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Live E2EE room badge */
+.ogb-room-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(28, 36, 62, 0.85);
+  border: 1px solid rgba(61, 245, 164, 0.42);
+  color: #c2ffe3;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.ogb-room-chip[hidden] {
+  display: none;
+}
+
+.ogb-room-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3df5a4;
+  box-shadow: 0 0 8px #3df5a4;
+}
+
+/* Sticker trigger row */
+.ogb-stickers {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ogb-sticker-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(29, 35, 62, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.14s ease,
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.ogb-sticker-btn:hover,
+.ogb-sticker-btn.mw-hover {
+  transform: translateY(-4px) scale(1.12);
+  background: rgba(46, 54, 92, 0.94);
+  border-color: rgba(255, 255, 255, 0.42);
+  box-shadow: 0 6px 14px rgba(5, 8, 22, 0.55);
+}
+
+.ogb-sticker-btn:active {
+  transform: translateY(-1px) scale(0.94);
+}
+
+.ogb-sticker-btn.ogb-pop {
+  animation: ogb-btn-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ogb-btn-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.84); }
+  70% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.ogb-s-ico {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ogb-s-ico svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 2px 3px rgba(6, 8, 18, 0.55));
+}
+
+.ogb-s-ico[hidden] {
+  display: none;
+}
+
+.ogb-custom-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  object-fit: cover;
+  border: 1.5px solid #fffdf7;
+}
+
+.ogb-custom-thumb[hidden] {
+  display: none;
+}
+
+.ogb-sticker-btn.ogb-has-custom {
+  border-color: rgba(56, 232, 255, 0.58);
+  background: rgba(34, 48, 82, 0.85);
+}
+
+/* Divider */
+.ogb-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 0 1px;
+}
+
+/* Physics & Mute Pill Buttons */
+.ogb-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(28, 34, 58, 0.82);
+  color: #dce3fb;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.ogb-ctrl-btn:hover,
+.ogb-ctrl-btn.mw-hover {
+  background: rgba(44, 52, 86, 0.94);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.ogb-ctrl-btn:active {
+  transform: translateY(1px);
+}
+
+.ogb-ctrl-ico {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ogb-ctrl-ico svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ogb-physics-btn {
+  color: #b8f1ff;
+  border-color: rgba(56, 232, 255, 0.28);
+}
+
+/* 1-Click Mute / Panic Shield */
+.ogb-mute-btn .ogb-shield-slash {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.ogb-mute-btn.ogb-mute-active {
+  background: linear-gradient(135deg, rgba(255, 56, 98, 0.92), rgba(214, 30, 78, 0.92));
+  border-color: #ff9cb0;
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(255, 56, 98, 0.45);
+}
+
+.ogb-mute-btn.ogb-mute-active .ogb-shield-slash {
+  opacity: 1;
+}
+
+.ogb-mute-btn.ogb-shield-pulse {
+  animation: ogb-shield-pulse 0.36s ease;
+}
+
+@keyframes ogb-shield-pulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.ogb-shell.ogb-muted .ogb-sticker-btn {
+  opacity: 0.45;
+}

@@ -97,7 +97,7 @@ export default defineAddon({
       min: 1.0,
       max: 6.0,
       step: 0.25,
-      default: 2.8,
+      default: 2.75,
     }),
 
     sticker: section('sticker'),

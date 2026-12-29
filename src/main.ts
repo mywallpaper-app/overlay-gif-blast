@@ -1,3 +1,4 @@
+import { createRemoteBlastLimiter } from './antispam.ts'
 import { connect, type Rect, type RoomPeerInfo, type SettingsOf } from '@mywallpaper/sdk'
 import definition from '../addon.ts'
 import { BlastDock } from './dock.ts'
@@ -243,14 +244,22 @@ const stopCmdClear = mw.onCommand('blast.clear', () => {
 // ===== Live Presence (mw.room) E2EE Blast Sync =====
 dock.setRoomStatus(mw.room.active && !mw.room.paused, mw.room.peers.length)
 
+const remoteBlastLimiter = createRemoteBlastLimiter()
+
 const stopRoomPeers = mw.room.onPeers((peers, status) => {
   peerMap.clear()
-  for (const peer of peers) peerMap.set(peer.id, peer)
+  const activeIds = new Set<string>()
+  for (const peer of peers) {
+    peerMap.set(peer.id, peer)
+    activeIds.add(peer.id)
+  }
+  remoteBlastLimiter.prune(activeIds)
   dock.setRoomStatus(status.active && !status.paused, peers.length)
 })
 
 const stopRoomPulse = mw.room.onPulse('blast', (pkt) => {
   if (currentOptions.muted || !mw.room.active || mw.room.paused) return
+  if (!remoteBlastLimiter.allow(pkt.peer, performance.now())) return
   const kind = oneOf(pkt.values.kind, ALL_STICKER_KINDS, 'gg')
   const physics = oneOf(pkt.values.physics, ALL_PHYSICS_MODES, currentOptions.physics)
   const x = typeof pkt.values.x === 'number' && Number.isFinite(pkt.values.x) ? pkt.values.x : 0.5
@@ -274,6 +283,7 @@ const stopRoomPulse = mw.room.onPulse('blast', (pkt) => {
 
 const stopRoomLeft = mw.room.onPeerLeft((peerId) => {
   peerMap.delete(peerId)
+  remoteBlastLimiter.forget(peerId)
   dock.setRoomStatus(mw.room.active && !mw.room.paused, peerMap.size)
 })
 

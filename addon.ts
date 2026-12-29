@@ -7,6 +7,7 @@ const PHYSICS_MODES = ['fountain', 'rain', 'cannon', 'orbit'] as const
 
 export default defineAddon({
   id: 'rayandu924/overlay-gif-blast',
+  madeWithAi: true,
   systems: ['windows', 'linux'],
   places: ['overlay', 'layer', 'desktop', 'slot'],
   access: {

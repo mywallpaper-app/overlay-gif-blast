@@ -163,7 +163,8 @@ export class BlastEngine {
     const wasMuted = this.options.muted
     this.options = options
     rasterizeGradientLut(options.accentGradient, this.lut)
-    this.gifLayer.style.opacity = String(options.opacity)
+    // Individual GIF elements apply `options.opacity`; keep container at 1 to avoid opacity^2 dimming.
+    this.gifLayer.style.opacity = '1'
     if (!wasMuted && options.muted) {
       this.clearAll()
     }
@@ -172,6 +173,7 @@ export class BlastEngine {
 
   setPaused(paused: boolean): void {
     this.paused = paused
+    this.gifLayer.style.display = paused ? 'none' : ''
     if (paused) this.lastTimeMs = null
   }
 
@@ -297,10 +299,11 @@ export class BlastEngine {
     }
 
     const mode: PhysicsMode = req.physics ?? this.options.physics
-    const power = clamp(req.power ?? 1.0, 0.25, 2.0)
-    const count = clamp(Math.round(this.options.burstCount * (0.75 + 0.25 * power)), 4, 36)
-    const lifeBase = clamp(this.options.durationSec, 1.0, 6.0)
-    const scaleBase = clamp(this.options.stickerScale, 0.5, 2.2)
+    const power = clamp(req.power ?? 1.0, 0.25, req.remote ? 1.2 : 2.0)
+    const maxCount = req.remote ? 24 : 36
+    const count = clamp(Math.round(this.options.burstCount * (0.75 + 0.25 * power)), 4, maxCount)
+    const lifeBase = clamp(this.options.durationSec, 1.0, req.remote ? 3.0 : 6.0)
+    const scaleBase = clamp(this.options.stickerScale, 0.5, req.remote ? 1.5 : 2.2)
 
     const ox = clamp(req.x, 0.06, 0.94) * this.width
     const oy = clamp(req.y, 0.1, 0.92) * this.height

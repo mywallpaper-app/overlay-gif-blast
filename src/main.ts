@@ -257,17 +257,25 @@ const stopRoomPeers = mw.room.onPeers((peers, status) => {
   dock.setRoomStatus(status.active && !status.paused, peers.length)
 })
 
+function sanitizePeerHandle(raw: string | undefined): string {
+  if (!raw) return 'friend'
+  const clean = raw.replace(/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '').trim()
+  const truncated = [...clean].slice(0, 20).join('')
+  return truncated.length > 0 ? truncated : 'friend'
+}
+
 const stopRoomPulse = mw.room.onPulse('blast', (pkt) => {
-  if (currentOptions.muted || !mw.room.active || mw.room.paused) return
+  if (suspended || currentOptions.muted || !mw.room.active || mw.room.paused) return
   if (!remoteBlastLimiter.allow(pkt.peer, performance.now())) return
   const kind = oneOf(pkt.values.kind, ALL_STICKER_KINDS, 'gg')
   const physics = oneOf(pkt.values.physics, ALL_PHYSICS_MODES, currentOptions.physics)
   const x = typeof pkt.values.x === 'number' && Number.isFinite(pkt.values.x) ? pkt.values.x : 0.5
   const y = typeof pkt.values.y === 'number' && Number.isFinite(pkt.values.y) ? pkt.values.y : 0.82
-  const power = typeof pkt.values.power === 'number' && Number.isFinite(pkt.values.power) ? pkt.values.power : 1.0
+  const rawPower = typeof pkt.values.power === 'number' && Number.isFinite(pkt.values.power) ? pkt.values.power : 1.0
+  const power = Math.max(0.25, Math.min(1.2, rawPower))
   const peer = peerMap.get(pkt.peer)
-  const handle = peer?.handle && peer.handle.trim().length > 0 ? peer.handle : 'friend'
-  const color = peer?.color || '#38e8ff'
+  const handle = sanitizePeerHandle(peer?.handle)
+  const color = peer?.color && /^#[0-9a-f]{6}$/i.test(peer.color) ? peer.color : '#38e8ff'
 
   engine.fireBlast({
     kind,
@@ -278,51 +286,83 @@ const stopRoomPulse = mw.room.onPulse('blast', (pkt) => {
     sender: { handle, color },
     remote: true,
   })
+  wakeOverlayFrame()
   mw.redraw()
 })
 
 const stopRoomLeft = mw.room.onPeerLeft((peerId) => {
   peerMap.delete(peerId)
-  remoteBlastLimiter.forget(peerId)
   dock.setRoomStatus(mw.room.active && !mw.room.paused, peerMap.size)
 })
 
-// ===== Lifecycle & Frame Loop =====
-const resized = new ResizeObserver(resize)
+// ===== Lifecycle & Demand-Driven Frame Loop (0% idle CPU/GPU over games) =====
+let stopFrame: (() => void) | null = null
+let activeUntilMs = performance.now() + 1200
+
+function stopOverlayFrame(): void {
+  if (stopFrame !== null) {
+    stopFrame()
+    stopFrame = null
+  }
+}
+
+function wakeOverlayFrame(minDurationMs = 1500): void {
+  if (disposed || suspended) return
+  activeUntilMs = Math.max(activeUntilMs, performance.now() + minDurationMs)
+  if (stopFrame === null) {
+    stopFrame = mw.onFrame((time) => {
+      engine.stepAndDraw(time)
+      const dockMoved = dock.updateAutoHide(time)
+      if (dockMoved) {
+        syncCatchRegions(time, false)
+      }
+      mw.ready()
+      if (engine.isIdle() && !dockMoved && performance.now() >= activeUntilMs) {
+        stopOverlayFrame()
+      }
+    }, { maxFps: 60 })
+  }
+}
+
+const resized = new ResizeObserver(() => {
+  resize()
+  wakeOverlayFrame(600)
+})
 resized.observe(canvas)
-const stopSpan = mw.onSpan(resize)
-const stopSettings = mw.onSettings(applySettings)
+const stopSpan = mw.onSpan(() => {
+  resize()
+  wakeOverlayFrame(600)
+})
+const stopSettings = mw.onSettings((next) => {
+  applySettings(next)
+  wakeOverlayFrame(600)
+})
 const stopSurroundings = mw.onSurroundings(() => {
   strings = mw.texts(UI_TEXTS)
   dock.setStrings(strings)
 })
 const stopSuspend = mw.onSuspend(() => {
   suspended = true
+  stopOverlayFrame()
   engine.setPaused(true)
 })
 const stopResume = mw.onResume(() => {
   suspended = !mw.running()
   engine.setPaused(suspended)
   engine.resetClock()
+  if (!suspended) wakeOverlayFrame(800)
   mw.redraw()
 })
 
 resize()
 syncCustomMedia()
 engine.setPaused(suspended)
-
-const stopFrame = mw.onFrame((time) => {
-  engine.stepAndDraw(time)
-  const dockMoved = dock.updateAutoHide(time)
-  if (dockMoved) {
-    syncCatchRegions(time, false)
-  }
-  mw.ready()
-})
+window.addEventListener('pointerdown', () => wakeOverlayFrame(2000), { passive: true })
+wakeOverlayFrame(1200)
 
 mw.onDispose(() => {
   disposed = true
-  stopFrame()
+  stopOverlayFrame()
   stopSpan()
   stopSettings()
   stopSurroundings()

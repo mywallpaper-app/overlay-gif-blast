@@ -1,11 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createRemoteBlastLimiter, PEER_MIN_GAP_MS, PEER_WINDOW_MAX, PEER_WINDOW_MS } from '../src/antispam.ts'
+import {
+  createRemoteBlastLimiter,
+  GLOBAL_WINDOW_MAX,
+  PEER_HISTORY_TTL_MS,
+  PEER_MIN_GAP_MS,
+  PEER_WINDOW_MAX,
+  PEER_WINDOW_MS,
+} from '../src/antispam.ts'
 
-test('enforces minimum gap and rolling window cap per peer without blocking other peers', () => {
+test('enforces minimum gap, rolling window cap, leave/rejoin memory, and global receiver cap', () => {
   const limiter = createRemoteBlastLimiter()
   assert.equal(limiter.allow('peer-a', 1000), true)
   // Within 450ms gap -> rejected
+  assert.equal(limiter.allow('peer-a', 1000 + PEER_MIN_GAP_MS - 1), false)
+  // Leave/rejoin forget() must NOT reset the peer quota within TTL
+  limiter.forget('peer-a')
   assert.equal(limiter.allow('peer-a', 1000 + PEER_MIN_GAP_MS - 1), false)
   // Different peer unaffected
   assert.equal(limiter.allow('peer-b', 1100), true)
@@ -18,10 +28,23 @@ test('enforces minimum gap and rolling window cap per peer without blocking othe
   assert.equal(limiter.allow('peer-a', 1000 + PEER_WINDOW_MAX * (PEER_MIN_GAP_MS + 100)), false)
 
   // After rolling window expires -> allowed again
-  assert.equal(limiter.allow('peer-a', 1000 + PEER_WINDOW_MS + 50), true)
+  const tAfterWindow = 1000 + PEER_WINDOW_MS + 50
+  assert.equal(limiter.allow('peer-a', tAfterWindow), true)
 
-  // Pruning departed peers drops stale state cleanly
-  limiter.prune(new Set(['peer-b']))
-  assert.equal(limiter.allow('peer-a', 1000 + PEER_WINDOW_MS + 60), true)
-  assert.equal(limiter.allow('', 20_000), false)
+  // Pruning departed peers BEFORE TTL does NOT drop recent rate-limit state
+  limiter.prune(new Set(['peer-b']), tAfterWindow + 10)
+  assert.equal(limiter.allow('peer-a', tAfterWindow + 10), false)
+
+  // Pruning departed peers AFTER TTL drops stale state cleanly
+  const tAfterTtl = tAfterWindow + PEER_HISTORY_TTL_MS + 100
+  limiter.prune(new Set(['peer-b']), tAfterTtl)
+  assert.equal(limiter.allow('peer-a', tAfterTtl), true)
+  assert.equal(limiter.allow('', tAfterTtl + 1000), false)
+
+  // Global receiver cap across many distinct peers
+  const globalLimiter = createRemoteBlastLimiter()
+  for (let i = 0; i < GLOBAL_WINDOW_MAX; i++) {
+    assert.equal(globalLimiter.allow(`peer-${i}`, 50_000 + i * 10), true)
+  }
+  assert.equal(globalLimiter.allow('peer-overflow', 50_000 + GLOBAL_WINDOW_MAX * 10), false)
 })
